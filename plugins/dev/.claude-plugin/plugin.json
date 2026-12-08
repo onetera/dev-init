@@ -1,0 +1,6 @@
+{
+  "name": "dev",
+  "version": "0.1.0",
+  "description": "새 개발 프로젝트 셋업: 토큰 절약 규칙, 설계·구현·리뷰 에이전트, 매일 속도 점검, 토큰 측정 도구",
+  "author": { "name": "onetera" }
+}

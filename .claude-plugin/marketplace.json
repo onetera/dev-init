@@ -1,0 +1,14 @@
+{
+  "name": "dev-init",
+  "owner": {
+    "name": "onetera"
+  },
+  "description": "개발 프로젝트 셋업 플러그인 모음",
+  "plugins": [
+    {
+      "name": "dev",
+      "source": "./plugins/dev",
+      "description": "새 개발 프로젝트를 토큰 절약 규칙·에이전트 편성·속도 점검 장치와 함께 셋업한다 (/dev:init app)"
+    }
+  ]
+}
