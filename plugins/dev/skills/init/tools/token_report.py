@@ -5,6 +5,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import time
 from datetime import datetime
 
@@ -106,7 +107,31 @@ def percentile(values, fraction):
     return ordered[min(len(ordered) - 1, int(len(ordered) * fraction))] if ordered else 0
 
 
-def print_report(project_path, days):
+def commit_times(project_path, since_epoch, commit_pattern):
+    command = ['git', '-C', project_path, 'log', '--no-merges', f'--since=@{int(since_epoch)}', '--format=%ct %s']
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        return []
+    times = []
+    for line in result.stdout.splitlines():
+        stamp, _, subject = line.partition(' ')
+        if re.search(commit_pattern, subject):
+            times.append(int(stamp))
+    return sorted(times)
+
+
+def print_throughput(project_path, since_epoch, total, commit_pattern):
+    times = commit_times(project_path, since_epoch, commit_pattern)
+    if not times:
+        print(f'완료 커밋(제목 패턴 {commit_pattern!r}) 0 건 — 커밋당 지표 없음')
+        return
+    gaps = [later - earlier for earlier, later in zip(times, times[1:])]
+    median_gap_hours = percentile(gaps, 0.5) / 3600 if gaps else 0
+    print(f'완료 커밋 {len(times)} 건(제목 패턴 {commit_pattern!r}), '
+          f'커밋당 가중 비용 {total / len(times) / 1e6:.2f} M, 커밋 간격 중앙 {median_gap_hours:.1f} 시간')
+
+
+def print_report(project_path, days, commit_pattern):
     since_epoch = time.time() - days * 86400
     agents = []
     for path in transcript_files(project_path):
@@ -117,6 +142,7 @@ def print_report(project_path, days):
             agents.append((agent_name(path), summary, contexts))
     total = sum(summary['cost'] for _, summary, _ in agents) or 1
     print(f'기간 {days} 일, 에이전트 {len(agents)} 개, 가중 비용 {total / 1e6:.1f} M (입력 1 기준)')
+    print_throughput(project_path, since_epoch, total, commit_pattern)
     print_breakdown(agents, total)
     print_top_agents(agents, total)
 
@@ -168,9 +194,10 @@ def main():
     parser.add_argument('--project', default=os.getcwd())
     parser.add_argument('--days', type=float, default=7)
     parser.add_argument('--minutes', type=float, default=60)
+    parser.add_argument('--commit-pattern', default='.', help='완료 단위로 셀 커밋 제목 정규식(예: ^M[0-9]+)')
     arguments = parser.parse_args()
     if arguments.mode == 'report':
-        print_report(arguments.project, arguments.days)
+        print_report(arguments.project, arguments.days, arguments.commit_pattern)
     else:
         print_live(arguments.project, arguments.minutes)
 

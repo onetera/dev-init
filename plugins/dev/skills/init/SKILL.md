@@ -18,7 +18,7 @@ argument-hint: "[app] [--no-timer] [--time HH:MM]"
 
 ## 3. 값 채우기
 
-템플릿 자리표시자: `{{project_name}}`, `{{project_summary}}`, `{{stack}}`, `{{platforms}}`, `{{configure_command}}`, `{{build_command}}`, `{{test_command}}`, `{{single_test_command}}`.
+템플릿 자리표시자: `{{project_name}}`, `{{project_summary}}`, `{{stack}}`, `{{platforms}}`, `{{configure_command}}`, `{{build_command}}`, `{{test_command}}`, `{{single_test_command}}`, `{{commit_pattern}}`(완료 단위로 셀 커밋 제목 정규식, 정하지 않으면 `.` 로 모든 커밋).
 
 - 먼저 저장소에서 추론한다: `package.json`, `pyproject.toml`, `CMakeLists.txt`, `Cargo.toml`, `go.mod`, `Makefile`, README.
 - 추론하지 못한 것만 한 번에 묻는다(AskUserQuestion, 질문 넷 이하). 빈 저장소면 스택·빌드·테스트·대상 플랫폼을 묻는다.
@@ -28,10 +28,10 @@ argument-hint: "[app] [--no-timer] [--time HH:MM]"
 1. `<skill>/templates/common/` 을 대상에 복사한다(숨김 폴더 `.claude` 포함). 이어서 `<skill>/templates/<종류>/` 를 복사한다.
 2. `<skill>/rules/token-efficiency.md` → `.claude/rules/token-efficiency.md`
 3. `<skill>/tools/token_report.py` → `.claude/tools/token_report.py`
-4. 복사한 파일의 자리표시자를 채운다. `.claude/speed/daily_speed_tune_prompt.md` 의 `{{today}}`·`{{state_dir}}` 은 실행 때 채워지므로 남긴다. 그 밖에 `{{` 가 남으면 안 된다: `grep -rn '{{' CLAUDE.md docs .claude --include=*.md | grep -v daily_speed_tune_prompt` 가 비어야 한다.
+4. 복사한 파일의 자리표시자를 채운다. `.claude/speed/daily_speed_tune_prompt.md` 의 `{{today}}`·`{{state_dir}}` 만 실행 때 채워지므로 남긴다. 그 밖에 `{{` 가 남으면 안 된다: `grep -rn '{{' CLAUDE.md docs .claude --include=*.md | grep -v -e '{{today}}' -e '{{state_dir}}'` 가 비어야 한다.
 5. `.gitignore` 에 `tmp/` 가 없으면 넣는다. git 저장소가 아니면 `git init` 할지 묻는다.
 
-## 5. 매일 속도 점검 타이머
+## 5. 매일 속도·토큰 점검 타이머
 
 - `--no-timer` 가 없으면 `bash <skill>/scripts/install_speed_timer.sh <대상 절대 경로> <시각>` 을 실행한다. 시각은 `--time` 값, 없으면 `10:00`. Linux 는 systemd 사용자 타이머, macOS 는 launchd 로 등록하고, 그 밖의 OS 는 수동 실행 명령만 알린다.
 - 같은 기계에서 여러 프로젝트를 돌리면 시각을 서로 다르게 잡도록 권한다.
